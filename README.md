@@ -539,6 +539,7 @@ jobs:
 - **platforms**: Target platforms for the Docker build. Default: `'linux/amd64'`. Type: `string`.
 - **push**: Whether to push the built image to the registry. Default: `true`. Type: `boolean`.
 - **build_args**: Optional newline-separated Docker build arguments in `key=value` form. Default: `''`. Type: `string`.
+- **environment**: GitHub deployment environment the build job runs in. Environment-scoped secrets and protection rules apply. Default: `'build-and-push'`. Type: `string`.
 
 ### Build and Push Outputs
 
