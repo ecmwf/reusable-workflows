@@ -58,6 +58,11 @@ on:
         required: false
         default: ''
         type: string
+      environment:
+        description: Optional GitHub deployment environment the build job runs in. No environment is used when unset.
+        required: false
+        default: ''
+        type: string
     secrets:
       registry_username:
         description: Optional username for registry authentication.
@@ -76,6 +81,7 @@ on:
 jobs:
   build_and_push:
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || '' }}
     outputs:
       image: ${{ steps.prepare.outputs.image }}
       image_tag: ${{ steps.prepare.outputs.image_tag }}
