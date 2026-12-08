@@ -15,8 +15,8 @@ inputs:
     description: List of SBATCH directives
     required: false
   path:
-    description: Path to build-package-hpc directory
-    default: ~/build-package-hpc
+    description: Path to build-package-hpc directory; defaults to $BUILD_PACKAGE_HPC, else ~/build-package-hpc
+    required: false
   site:
     description: HPC site name.
     required: false
@@ -36,8 +36,10 @@ runs:
         TEMPLATE_INPUT: ${{ inputs.template }}
         SBATCH_INPUT: ${{ inputs.sbatch_options }}
         TEMPLATE_DATA: ${{ inputs.template_data }}
+        BPH_PATH: ${{ inputs.path }}
       run: |
-        cd ${{ inputs.path }}
+        bph="${BPH_PATH:-${BUILD_PACKAGE_HPC:-$HOME/build-package-hpc}}"
+        cd "${bph/#\~/$HOME}"
         poetry run python -m build_package_hpc generic --troika-user=${{ inputs.troika_user }} --site=${{ inputs.site }} \
         --workdir=${{ inputs.workdir }} \
         --output-dir=${{ inputs.output_dir }}

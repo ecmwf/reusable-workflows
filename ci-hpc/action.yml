@@ -114,7 +114,7 @@ runs:
     - name: Run build-package-hpc
       shell: bash
       run: |
-        cd ~/build-package-hpc
+        cd "${BUILD_PACKAGE_HPC:-$HOME/build-package-hpc}"
         rm -f cancel-job.sh
         poetry run python -m build_package_hpc --config=$GITHUB_WORKSPACE/${{ inputs.build_config }} \
         --config-name=${{ inputs.build_config_key || inputs.compiler }} \
@@ -141,7 +141,7 @@ runs:
       if: ${{ cancelled() }}
       shell: bash
       run: |
-        cd ~/build-package-hpc
+        cd "${BUILD_PACKAGE_HPC:-$HOME/build-package-hpc}"
         if [ -f "cancel-job.sh" ]; then
             bash cancel-job.sh
         else
