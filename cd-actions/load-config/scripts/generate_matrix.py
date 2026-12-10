@@ -337,7 +337,7 @@ def _resolve_system_package_platform(
 
     platform_defaults = sp_platforms_config[platform_name]
     os_id = platform_defaults["os"]
-    container = f"eccr.ecmwf.int/platform-builder/platform-builder:{os_id}"
+    container = f"eccr.ecmwf.int/public-ci-images/{os_id}"
     return {
         "container": container,
         "os": os_id,
