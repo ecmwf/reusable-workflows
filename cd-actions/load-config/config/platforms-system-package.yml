@@ -12,7 +12,7 @@ ubuntu-24.04:
   nexus_repository: private-ubuntu-noble-stable
 
 debian-11:
-  os: debian-11
+  os: debian11-gcc10-gfortran10-boost-qt5
   nexus_token_secret_prod: NEXUS_REPO_UPLOAD_TOKEN
   nexus_token_secret_test: NEXUS_TEST_REPO_UPLOAD_TOKEN
   nexus_repository: private-debian-bullseye-stable
