@@ -250,7 +250,7 @@ jobs:
   build:
     name: Build System Package
     needs: [setup]
-    runs-on: [self-hosted, platform-builder-docker-xl]
+    runs-on: [self-hosted, platform-builder-docker]
     container:
       image: ${{ needs.setup.outputs.container }}
       credentials:
