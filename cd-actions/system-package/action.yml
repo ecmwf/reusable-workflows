@@ -325,6 +325,11 @@ runs:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
             f.write(f"overrides_file={overrides_file}\n")
 
+    - name: Install pybind11
+      shell: bash -eux {0}
+      run: |
+        apt-get install -y --no-install-recommends pybind11-dev
+
     - name: Prepare cmake_options
       id: cmake-opts
       shell: bash
