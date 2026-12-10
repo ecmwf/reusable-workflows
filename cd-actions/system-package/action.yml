@@ -328,6 +328,7 @@ runs:
     - name: Install pybind11
       shell: bash -eux {0}
       run: |
+        apt-get update
         apt-get install -y --no-install-recommends pybind11-dev
 
     - name: Prepare cmake_options
