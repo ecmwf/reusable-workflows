@@ -178,11 +178,11 @@ runs:
       run: |
         os="${{ inputs.os }}"
         case "$os" in
-          debian-*|ubuntu-*)
+          debian*|ubuntu*)
             echo "cpack_generator=DEB" >> "$GITHUB_OUTPUT"
             echo "upload_method=multipart" >> "$GITHUB_OUTPUT"
             ;;
-          rocky-*|fedora-*)
+          rocky*|fedora*)
             echo "cpack_generator=RPM" >> "$GITHUB_OUTPUT"
             echo "upload_method=put" >> "$GITHUB_OUTPUT"
             ;;
