@@ -1,7 +1,7 @@
 linux-64:
   runner:
     - self-hosted
-    - platform-builder
+    - platform-builder-docker
   setup_conda: false
 
 linux-aarch64:

@@ -50,7 +50,7 @@ class TestGenerateMatrixBasic:
         assert item["conda_build_args"] == "--no-anaconda-upload"
         assert item["skip_installation_test"] == "true"
         assert item["conda_platform"] == "linux-64"
-        assert item["runner"] == ["self-hosted", "platform-builder"]
+        assert item["runner"] == ["self-hosted", "platform-builder-docker"]
         assert item["container"] == ""
 
     def test_conda_multi_platform_expansion(self):
@@ -77,7 +77,7 @@ class TestGenerateMatrixBasic:
             "linux-aarch64",
             "osx-arm64",
         ]
-        assert matrix["include"][0]["runner"] == ["self-hosted", "platform-builder"]
+        assert matrix["include"][0]["runner"] == ["self-hosted", "platform-builder-docker"]
         assert matrix["include"][1]["runner"] == "platform-builder-ubuntu-2404-arm64-000"
         assert matrix["include"][2]["runner"] == ["self-hosted", "macos", "arm64"]
 
@@ -200,6 +200,26 @@ class TestGenerateMatrixBasic:
         assert item["confluence_page_title"] == "Releases"
         assert item["ecbuild_version"] == ""
         assert item["cmake_options"] == ""
+        assert item["container"] == ""
+
+    def test_tarball_in_ci_image(self):
+        config = {
+            "builds": [
+                {
+                    "name": "tarball",
+                    "type": "tarball",
+                    "config": {"ci_image": "rocky8-gcc8-gfortran8-boost-qt5"},
+                }
+            ]
+        }
+        matrix = generate_matrix(config)
+        item = _find_item(matrix, "tarball")
+
+        assert (
+            item["container"]
+            == "eccr.ecmwf.int/public-ci-images/rocky8-gcc8-gfortran8-boost-qt5"
+        )
+        assert item["runner"] == ["self-hosted", "platform-builder-docker"]
 
     def test_system_package(self):
         config = _load_config("cd-config-basic.yml")

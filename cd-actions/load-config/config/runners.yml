@@ -1,10 +1,7 @@
 default:
   - self-hosted
-  - platform-builder
+  - platform-builder-docker
 hpc:
   - self-hosted
   - linux
   - hpc
-system-package:
-  - self-hosted
-  - platform-builder-docker

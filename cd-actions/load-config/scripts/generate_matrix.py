@@ -236,6 +236,7 @@ HPC_FIELDS = [
 ]
 
 TARBALL_FIELDS = [
+    Field("ci_image", fallback=""),
     Field("ecbuild_version", fallback=""),
     Field("cmake_options", fallback={}, transform=dict_to_cmake_args),
     Field("confluence_space", fallback=""),
@@ -374,7 +375,7 @@ def _build_matrix_items(
     matrix_item: dict[str, Any] = {
         "name": build["name"],
         "runner": runners_config.get(
-            build_type, runners_config.get("default", ["self-hosted", "platform-builder"])
+            build_type, runners_config.get("default", ["self-hosted", "platform-builder-docker"])
         ),
         "type": build_type,
         "container": "",
@@ -395,6 +396,11 @@ def _build_matrix_items(
     for field_spec in TYPE_FIELDS[build_type]:
         name, rendered = _resolve_field(build_config, type_defaults, field_spec)
         matrix_item[name] = rendered
+
+    if build_type == "tarball" and matrix_item["ci_image"]:
+        matrix_item["container"] = (
+            f"eccr.ecmwf.int/public-ci-images/{matrix_item['ci_image']}"
+        )
 
     if build_type == "conda":
         platforms_value = build_config.get("platforms", type_defaults.get("platforms"))
