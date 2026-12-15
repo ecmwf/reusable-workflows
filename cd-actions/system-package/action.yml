@@ -104,6 +104,10 @@ inputs:
     description: 'Command to run after package installation in Docker (e.g., "myapp --version")'
     required: false
     default: ''
+  prepare_command:
+    description: 'Shell command run in the source directory before the build, e.g. to provision a dependency; it can export variables to the build through GITHUB_ENV'
+    required: false
+    default: ''
   build_type:
     description: 'CMake build type (Release, Debug, RelWithDebInfo, MinSizeRel)'
     required: false
@@ -430,6 +434,13 @@ runs:
             sys.exit(1)
 
         print("OK: Git tag and project versions match.")
+
+    - name: Prepare the build
+      if: ${{ inputs.prepare_command != '' }}
+      shell: bash
+      env:
+        PREPARE_COMMAND: ${{ inputs.prepare_command }}
+      run: bash -euxo pipefail -c "$PREPARE_COMMAND"
 
     - name: Build package
       id: build

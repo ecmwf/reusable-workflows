@@ -275,6 +275,7 @@ SYSTEM_PACKAGE_FIELDS = [
     ),
     Field("install_test_os_image", fallback=""),
     Field("install_test_command", fallback=""),
+    Field("prepare_command", fallback=""),
     Field("build_type", default_key="build_type", fallback="Release"),
     Field("env", fallback=""),
     Field("deb_section", fallback=""),

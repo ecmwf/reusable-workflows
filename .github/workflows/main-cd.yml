@@ -192,6 +192,7 @@ jobs:
           install_test: 'false'
           install_test_os_image: ${{ matrix.install_test_os_image }}
           install_test_command: ${{ matrix.install_test_command }}
+          prepare_command: ${{ matrix.prepare_command }}
           build_type: ${{ matrix.build_type }}
           env: ${{ matrix.env }}
           deb_section: ${{ matrix.deb_section }}

@@ -526,3 +526,21 @@ class TestGenerateInstallTestMatrix:
         assert self._matrix([{"name": "tarball", "type": "tarball", "config": {}}]) == {
             "include": []
         }
+
+
+class TestPrepareCommand:
+    def test_prepare_command_reaches_the_system_package_entry(self):
+        command = 'echo "FOO_ROOT=$(./provision.sh)" >> "$GITHUB_ENV"'
+        matrix = generate_matrix(
+            {
+                "builds": [
+                    {"name": "deb", "type": "system-package",
+                     "config": {"os": "debian-13", "prepare_command": command}},
+                    {"name": "rpm", "type": "system-package",
+                     "config": {"os": "rocky-8"}},
+                ]
+            }
+        )
+
+        assert _find_item(matrix, "deb")["prepare_command"] == command
+        assert _find_item(matrix, "rpm")["prepare_command"] == ""
