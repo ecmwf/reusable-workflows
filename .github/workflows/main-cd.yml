@@ -313,8 +313,10 @@ jobs:
 
       - name: Prepare release configuration
         id: prepare-config
+        # The configuration is passed through the environment, as a quote in it would end a quoted string.
+        env:
+          config: ${{ needs.load-config.outputs.config }}
         run: |
-          config='${{ needs.load-config.outputs.config }}'
           is_prerelease='${{ needs.detect-release-type.outputs.is_prerelease }}'
 
           # Inject prerelease flag into config

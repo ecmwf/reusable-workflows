@@ -66,6 +66,10 @@ runs:
     - name: Parse release configuration
       id: parse-release
       shell: bash
+      # The configuration is passed through the environment: inside the script, a quote in it would end
+      # the string and the rest would run as commands.
+      env:
+        CONFIG: ${{ steps.load.outputs.config }}
       run: |
-        enabled=$(echo '${{ steps.load.outputs.config }}' | yq '.release.enabled // false')
+        enabled=$(printf '%s\n' "$CONFIG" | yq '.release.enabled // false')
         echo "enabled=$enabled" >> $GITHUB_OUTPUT
