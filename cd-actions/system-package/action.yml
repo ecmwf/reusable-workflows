@@ -339,6 +339,19 @@ runs:
           dnf install -y rpm-build
         fi
 
+    # The public CI images do not provide pybind11, needed to build the Python bindings.
+    - name: Install pybind11
+      if: ${{ !contains(inputs.cmake_options, '-DENABLE_PYTHON=OFF') }}
+      shell: bash -eux {0}
+      run: |
+        cpack_generator='${{ steps.config.outputs.cpack_generator }}'
+        if [ "$cpack_generator" == "DEB" ]; then
+          apt-get update
+          apt-get install -y --no-install-recommends pybind11-dev
+        else
+          dnf install -y pybind11-devel
+        fi
+
     # ecmwf/build-package splits ctest_options on spaces only: line-separated options would reach
     # ctest as one argument (e.g. -L "nightly\n-E"), select no test, and still pass.
     - name: Prepare ctest_options
