@@ -325,6 +325,18 @@ runs:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
             f.write(f"overrides_file={overrides_file}\n")
 
+    # ecmwf/build-package splits ctest_options on spaces only: line-separated options would reach
+    # ctest as one argument (e.g. -L "nightly\n-E"), select no test, and still pass.
+    - name: Prepare ctest_options
+      id: ctest-opts
+      shell: bash
+      env:
+        CTEST_OPTIONS: ${{ inputs.ctest_options }}
+      run: |
+        ctest_options=$(printf '%s' "$CTEST_OPTIONS" | tr '\n' ' ')
+        echo "ctest_options=$ctest_options" >> "$GITHUB_OUTPUT"
+        echo "Final ctest_options: $ctest_options"
+
     - name: Prepare cmake_options
       id: cmake-opts
       shell: bash
@@ -415,7 +427,7 @@ runs:
         dependencies: ${{ inputs.dependencies }}
         dependency_branch: ${{ inputs.dependency_branch || github.ref }}
         dependency_cmake_options: ${{ inputs.dependency_cmake_options }}
-        ctest_options: ${{ inputs.ctest_options }}
+        ctest_options: ${{ steps.ctest-opts.outputs.ctest_options }}
         toolchain_file: ${{ inputs.toolchain_file }}
         parallelism_factor: ${{ inputs.parallelism_factor }}
         github_token: ${{ inputs.gh_pat || github.token }}
