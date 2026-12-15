@@ -273,7 +273,11 @@ jobs:
           OS_ID: ${{ matrix.os }}
         run: |
           set -eux
-          package=$(find "$PWD/package" -maxdepth 1 -type f \( -name '*.deb' -o -name '*.rpm' \) | head -n 1)
+          # A shell glob, as the minimal images lack find
+          package=
+          for f in "$PWD"/package/*.deb "$PWD"/package/*.rpm; do
+            if [ -f "$f" ]; then package=$f; break; fi
+          done
           test -n "$package"
           case "$package" in
             *.deb)
