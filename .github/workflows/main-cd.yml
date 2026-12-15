@@ -54,7 +54,7 @@ jobs:
 
       - name: Load and generate matrix
         id: load-config
-        uses: ecmwf/reusable-workflows/cd-actions/load-config@v2
+        uses: ecmwf/reusable-workflows/cd-actions/load-config@task/fix_ecflow_cd
         with:
           config_file: ${{ inputs.config_file }}
 
@@ -80,7 +80,7 @@ jobs:
 
       - name: Build with Conda
         if: ${{ matrix.type == 'conda' }}
-        uses: ecmwf/reusable-workflows/cd-actions/conda@v2
+        uses: ecmwf/reusable-workflows/cd-actions/conda@task/fix_ecflow_cd
         with:
           name: ${{ matrix.name }}
           platform: ${{ matrix.conda_platform }}
@@ -161,7 +161,7 @@ jobs:
 
       - name: Build Tarball
         if: ${{ matrix.type == 'tarball' }}
-        uses: ecmwf/reusable-workflows/cd-actions/tarball@v2
+        uses: ecmwf/reusable-workflows/cd-actions/tarball@task/fix_ecflow_cd
         with:
           name: ${{ matrix.name }}
           ref_name: ${{ needs.detect-release-type.outputs.ref_name }}
@@ -175,7 +175,7 @@ jobs:
 
       - name: Build System Package
         if: ${{ matrix.type == 'system-package' }}
-        uses: ecmwf/reusable-workflows/cd-actions/system-package@v2
+        uses: ecmwf/reusable-workflows/cd-actions/system-package@task/fix_ecflow_cd
         with:
           name: ${{ matrix.name }}
           ref_name: ${{ needs.detect-release-type.outputs.ref_name }}
