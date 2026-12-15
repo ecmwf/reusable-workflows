@@ -325,6 +325,20 @@ runs:
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
             f.write(f"overrides_file={overrides_file}\n")
 
+    # Without dpkg-shlibdeps, CPack silently builds a DEB package with no dependencies;
+    # without rpmbuild, it builds no RPM package.
+    - name: Install packaging tools
+      shell: bash -eux {0}
+      run: |
+        cpack_generator='${{ steps.config.outputs.cpack_generator }}'
+        if [ "$cpack_generator" == "DEB" ] && ! command -v dpkg-shlibdeps; then
+          apt-get update
+          apt-get install -y --no-install-recommends dpkg-dev
+        fi
+        if [ "$cpack_generator" == "RPM" ] && ! command -v rpmbuild; then
+          dnf install -y rpm-build
+        fi
+
     # ecmwf/build-package splits ctest_options on spaces only: line-separated options would reach
     # ctest as one argument (e.g. -L "nightly\n-E"), select no test, and still pass.
     - name: Prepare ctest_options
