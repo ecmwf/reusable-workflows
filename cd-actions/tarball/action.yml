@@ -47,6 +47,37 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Read project version
+      id: version
+      shell: bash
+      run: |
+        version=""
+        if [ -f VERSION ]; then
+          version=$(tr -d '[:space:]' < VERSION)
+        elif [ -f CMakeLists.txt ]; then
+          version=$(sed -nE 's/^[[:space:]]*project[[:space:]]*\(.*VERSION[[:space:]]+([0-9]+(\.[0-9]+)*).*/\1/p' CMakeLists.txt | head -n 1)
+        fi
+        echo "Project version: ${version:-unknown}"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    # A release or prerelease tag is [v]X.Y.Z[-suffix], with X.Y.Z the project version.
+    - name: Check release tag against project version
+      if: ${{ inputs.dry_run != 'true' }}
+      shell: bash
+      env:
+        RELEASE_TAG: ${{ inputs.ref_name || github.ref_name }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        if [[ ! "$RELEASE_TAG" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)(-.+)?$ ]]; then
+          echo "::error::Release tag '$RELEASE_TAG' is not of the form [v]X.Y.Z[-suffix]"
+          exit 1
+        fi
+        if [ "${BASH_REMATCH[1]}" != "$VERSION" ]; then
+          echo "::error::Release tag '$RELEASE_TAG' differs from the project version '$VERSION'"
+          exit 1
+        fi
+        echo "Release tag '$RELEASE_TAG' matches the project version $VERSION"
+
     - name: Install ecbuild
       if: ${{ github.repository != 'ecmwf/ecbuild' }}
       shell: bash
@@ -106,7 +137,8 @@ runs:
       run: |
         echo "Building source package..."
         cd build
-        make package_source
+        # CPack's source configuration works with any CMake generator, unlike 'make package_source'.
+        cpack --config CPackSourceConfig.cmake
 
         echo ""
         echo "Build complete!"
@@ -139,6 +171,37 @@ runs:
 
         echo "tarball_path=$tarball" >> $GITHUB_OUTPUT
         echo "Found tarball: $tarball"
+
+    # One top-level directory, holding CMakeLists.txt, with the version in its name when known,
+    # and no version-control or build directory.
+    - name: Check tarball content
+      shell: bash
+      env:
+        TARBALL: ${{ steps.find-tarball.outputs.tarball_path }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        listing="${{ runner.temp }}/tarball-content.txt"
+        tar -tzf "$TARBALL" > "$listing"
+        mapfile -t tops < <(cut -d/ -f1 "$listing" | sort -u)
+        if [ "${#tops[@]}" -ne 1 ]; then
+          echo "::error::Expected one top-level directory, found: ${tops[*]}"
+          exit 1
+        fi
+        top="${tops[0]}"
+        if [ -n "$VERSION" ] && [[ "$top" != *"-$VERSION-Source" ]]; then
+          echo "::error::Top-level directory '$top' does not carry the version $VERSION"
+          exit 1
+        fi
+        if ! grep -qx "$top/CMakeLists.txt" "$listing"; then
+          echo "::error::$top/CMakeLists.txt is missing"
+          exit 1
+        fi
+        if grep -qE "^$top/(.*/)?(\.git|build)/" "$listing"; then
+          echo "::error::The tarball holds version-control or build directories:"
+          grep -E "^$top/(.*/)?(\.git|build)/" "$listing" | head -n 20
+          exit 1
+        fi
+        echo "Tarball content OK: $top, $(wc -l < "$listing") entries"
 
     - name: Sanitize ref name
       id: sanitize
