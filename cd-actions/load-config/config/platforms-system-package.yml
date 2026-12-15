@@ -1,5 +1,6 @@
 # Upload URL: https://<nexus host>/repository/<nexus_repository>
 # {major} and {minor} come from os. No nexus_repository means no upload.
+# ci_image: build in eccr.ecmwf.int/public-ci-images/<ci_image>, else in the platform-builder image of os.
 
 ubuntu-22.04:
   os: ubuntu-22.04
@@ -13,24 +14,28 @@ ubuntu-24.04:
 
 debian-11:
   os: debian-11
+  ci_image: debian11-gcc10-gfortran10-boost-qt5
   nexus_token_secret_prod: NEXUS_REPO_UPLOAD_TOKEN
   nexus_token_secret_test: NEXUS_TEST_REPO_UPLOAD_TOKEN
   nexus_repository: private-debian-bullseye-stable
 
 debian-12:
   os: debian-12
+  ci_image: debian12-gcc12-gfortran12-boost-qt6
   nexus_token_secret_prod: NEXUS_REPO_UPLOAD_TOKEN
   nexus_token_secret_test: NEXUS_TEST_REPO_UPLOAD_TOKEN
   nexus_repository: private-debian-bookworm-stable
 
 debian-13:
   os: debian-13
+  ci_image: debian13-gcc14-gfortran14-boost-qt6
   nexus_token_secret_prod: NEXUS_REPO_UPLOAD_TOKEN
   nexus_token_secret_test: NEXUS_TEST_REPO_UPLOAD_TOKEN
   nexus_repository: private-debian-trixie-stable
 
 rocky-8:
   os: rocky-8.10
+  ci_image: rocky8-gcc8-gfortran8-boost-qt5
   nexus_token_secret_prod: NEXUS_REPO_UPLOAD_TOKEN
   nexus_token_secret_test: NEXUS_TEST_REPO_UPLOAD_TOKEN
   nexus_repository: private-rocky-stable/{major}/{minor}/rpms/x86_64

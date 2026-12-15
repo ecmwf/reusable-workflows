@@ -209,7 +209,7 @@ class TestGenerateMatrixBasic:
         assert item["os"] == "debian-12"
         assert (
             item["container"]
-            == "eccr.ecmwf.int/platform-builder/platform-builder:debian-12"
+            == "eccr.ecmwf.int/public-ci-images/debian12-gcc12-gfortran12-boost-qt6"
         )
         assert item["package_deps"] == "libfoo, libbar"
         assert item["cmake_options"] == "-DENABLE_TESTS=OFF"
@@ -228,11 +228,19 @@ class TestGenerateMatrixSystemPackage:
         debian = _find_item(matrix, "debian-11-build")
         assert debian["os"] == "debian-11"
         assert debian["nexus_token_secret_prod"] == "NEXUS_REPO_UPLOAD_TOKEN"
+        assert (
+            debian["container"]
+            == "eccr.ecmwf.int/public-ci-images/debian11-gcc10-gfortran10-boost-qt5"
+        )
 
         ubuntu = _find_item(matrix, "ubuntu-2204-build")
         assert ubuntu["os"] == "ubuntu-22.04"
         assert ubuntu["nexus_token_secret_prod"] == ""
         assert ubuntu["nexus_repository"] == "private-ubuntu-jammy-stable"
+        assert (
+            ubuntu["container"]
+            == "eccr.ecmwf.int/platform-builder/platform-builder:ubuntu-22.04"
+        )
 
         rocky = _find_item(matrix, "rocky-9-build")
         assert rocky["os"] == "rocky-9.7"
