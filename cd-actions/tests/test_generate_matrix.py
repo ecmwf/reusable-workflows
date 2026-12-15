@@ -18,6 +18,7 @@ sys.path.insert(0, str(LIB_DIR))
 
 from generate_matrix import generate_matrix
 from generate_matrix import generate_hpc_sync_tag_matrix
+from generate_matrix import generate_install_test_matrix
 
 os.environ.setdefault("GITHUB_ACTION_PATH", str(Path(__file__).parent.parent / "load-config"))
 
@@ -479,3 +480,48 @@ class TestUnsupportedBuildType:
         }
         with pytest.raises(SystemExit):
             generate_matrix(config)
+
+
+class TestGenerateInstallTestMatrix:
+    def _matrix(self, builds):
+        return generate_install_test_matrix(generate_matrix({"builds": builds}))
+
+    def test_only_system_packages_with_install_test(self):
+        matrix = self._matrix(
+            [
+                {"name": "deb", "type": "system-package",
+                 "config": {"os": "debian-13", "install_test": True,
+                            "install_test_command": "/usr/bin/foo --version"}},
+                {"name": "rpm", "type": "system-package",
+                 "config": {"os": "rocky-8", "install_test": True}},
+                {"name": "untested", "type": "system-package",
+                 "config": {"os": "debian-12"}},
+                {"name": "tarball", "type": "tarball", "config": {}},
+            ]
+        )
+        entries = {e["name"]: e for e in matrix["include"]}
+
+        assert set(entries) == {"deb", "rpm"}
+        assert entries["deb"]["image"] == "eccr.ecmwf.int/docker-hub-proxy/library/debian:13"
+        assert entries["deb"]["install_test_command"] == "/usr/bin/foo --version"
+        assert entries["deb"]["runner"] == ["self-hosted", "platform-builder-docker"]
+        assert entries["rpm"]["os"] == "rocky-8.10"
+        assert (
+            entries["rpm"]["image"]
+            == "eccr.ecmwf.int/docker-hub-proxy/rockylinux/rockylinux:8.10"
+        )
+
+    def test_explicit_image(self):
+        matrix = self._matrix(
+            [
+                {"name": "deb", "type": "system-package",
+                 "config": {"os": "debian-13", "install_test": True,
+                            "install_test_os_image": "debian:trixie-slim"}},
+            ]
+        )
+        assert matrix["include"][0]["image"] == "debian:trixie-slim"
+
+    def test_empty(self):
+        assert self._matrix([{"name": "tarball", "type": "tarball", "config": {}}]) == {
+            "include": []
+        }

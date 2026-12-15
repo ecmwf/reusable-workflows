@@ -498,14 +498,45 @@ def generate_hpc_sync_tag_matrix(build_matrix: dict[str, Any]) -> dict[str, Any]
     return {"include": list(entries.values())}
 
 
+def install_test_image(os_id: str) -> str:
+    """Return the clean image of the target system of a system package, from its os."""
+    # OS names that differ from their Docker Hub image name.
+    image_name_map = {"rocky": "rockylinux/rockylinux"}
+    name, _, version = os_id.partition("-")
+    image_name = image_name_map.get(name, name)
+    library = "" if "/" in image_name else "library/"
+    image_ref = f"{image_name}:{version}" if version else image_name
+    return f"eccr.ecmwf.int/docker-hub-proxy/{library}{image_ref}"
+
+
+def generate_install_test_matrix(build_matrix: dict[str, Any]) -> dict[str, Any]:
+    """One entry per system package with install_test, to install it on a clean image of its system."""
+    entries = []
+    for item in build_matrix["include"]:
+        if item.get("type") != "system-package" or item.get("install_test") != "true":
+            continue
+        entries.append(
+            {
+                "name": item["name"],
+                "runner": item["runner"],
+                "os": item["os"],
+                "image": item.get("install_test_os_image") or install_test_image(item["os"]),
+                "install_test_command": item.get("install_test_command", ""),
+            }
+        )
+    return {"include": entries}
+
+
 def main() -> None:
     config_yaml = os.environ["STEP_LOAD_CONFIG"]
     config = yaml.safe_load(config_yaml)
     matrix = generate_matrix(config)
     sync_tag_matrix = generate_hpc_sync_tag_matrix(matrix)
+    install_test_matrix = generate_install_test_matrix(matrix)
     with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         f.write(f"matrix={json.dumps(matrix)}\n")
         f.write(f"hpc_sync_tag_matrix={json.dumps(sync_tag_matrix)}\n")
+        f.write(f"install_test_matrix={json.dumps(install_test_matrix)}\n")
 
 
 if __name__ == "__main__":

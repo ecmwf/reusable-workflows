@@ -45,6 +45,7 @@ jobs:
       config: ${{ steps.load-config.outputs.config }}
       build_matrix: ${{ steps.load-config.outputs.build_matrix }}
       hpc_sync_tag_matrix: ${{ steps.load-config.outputs.hpc_sync_tag_matrix }}
+      install_test_matrix: ${{ steps.load-config.outputs.install_test_matrix }}
       release_enabled: ${{ steps.load-config.outputs.release_enabled }}
     steps:
       - name: Checkout repository
@@ -187,7 +188,8 @@ jobs:
           homepage_url: ${{ matrix.homepage_url }}
           install_prefix: ${{ matrix.install_prefix }}
           self_test: ${{ matrix.self_test }}
-          install_test: ${{ matrix.install_test }}
+          # The installation test runs in the job install-test, on a clean image of the target system.
+          install_test: 'false'
           install_test_os_image: ${{ matrix.install_test_os_image }}
           install_test_command: ${{ matrix.install_test_command }}
           build_type: ${{ matrix.build_type }}
@@ -245,10 +247,58 @@ jobs:
           workdir: ${{ matrix.workdir }}
           output_dir: ${{ matrix.output_dir }}
 
+  install-test:
+    name: ${{ matrix.name }} (install test)
+    if: ${{ !cancelled() && fromJson(needs.load-config.outputs.install_test_matrix).include[0] != null }}
+    needs: [load-config, build]
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ${{ matrix.image }}
+      options: '--user root'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.load-config.outputs.install_test_matrix) }}
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ github.run_id }}-${{ matrix.name }}
+          path: package
+
+      # The clean image has none of the build dependencies: the installation succeeds only if the
+      # package declares all its runtime dependencies.
+      - name: Install package
+        shell: sh
+        env:
+          OS_ID: ${{ matrix.os }}
+        run: |
+          set -eux
+          package=$(find "$PWD/package" -maxdepth 1 -type f \( -name '*.deb' -o -name '*.rpm' \) | head -n 1)
+          test -n "$package"
+          case "$package" in
+            *.deb)
+              apt-get update
+              apt-get install -y "$package"
+              ;;
+            *.rpm)
+              case "$OS_ID" in
+                rocky-*) dnf -y install epel-release ;;
+              esac
+              dnf install -y "$package"
+              ;;
+          esac
+
+      - name: Run install test command
+        if: ${{ matrix.install_test_command != '' }}
+        shell: sh
+        env:
+          INSTALL_TEST_COMMAND: ${{ matrix.install_test_command }}
+        run: sh -xc "$INSTALL_TEST_COMMAND"
+
   release:
     name: Create Release
-    if: ${{ always() && needs.load-config.outputs.release_enabled == 'true' && needs.detect-release-type.outputs.is_dry_run == 'false' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.hpc-sync-tag.result == 'success' || needs.hpc-sync-tag.result == 'skipped') }}
-    needs: [detect-release-type, load-config, build, hpc-sync-tag]
+    if: ${{ always() && needs.load-config.outputs.release_enabled == 'true' && needs.detect-release-type.outputs.is_dry_run == 'false' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.hpc-sync-tag.result == 'success' || needs.hpc-sync-tag.result == 'skipped') && (needs.install-test.result == 'success' || needs.install-test.result == 'skipped') }}
+    needs: [detect-release-type, load-config, build, hpc-sync-tag, install-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write

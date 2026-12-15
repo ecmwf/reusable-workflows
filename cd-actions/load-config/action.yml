@@ -17,6 +17,9 @@ outputs:
   hpc_sync_tag_matrix:
     description: 'JSON matrix of deduplicated HPC module sync/tag targets'
     value: ${{ steps.generate-matrix.outputs.hpc_sync_tag_matrix }}
+  install_test_matrix:
+    description: 'JSON matrix of the system packages to install on a clean image of their system'
+    value: ${{ steps.generate-matrix.outputs.install_test_matrix }}
   release_enabled:
     description: 'Whether release is enabled in config'
     value: ${{ steps.parse-release.outputs.enabled }}
