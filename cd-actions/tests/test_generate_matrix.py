@@ -52,7 +52,8 @@ class TestGenerateMatrixBasic:
         assert item["skip_installation_test"] == "true"
         assert item["conda_platform"] == "linux-64"
         assert item["runner"] == ["self-hosted", "platform-builder-docker"]
-        assert item["container"] == ""
+        assert item["container"] == "eccr.ecmwf.int/public-ci-images/debian13-base"
+        assert item["setup_conda"] is True
 
     def test_conda_multi_platform_expansion(self):
         config = {

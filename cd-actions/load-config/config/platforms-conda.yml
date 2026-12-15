@@ -1,8 +1,10 @@
+# ci_image: build in eccr.ecmwf.int/public-ci-images/<ci_image>, as a job container.
 linux-64:
   runner:
     - self-hosted
     - platform-builder-docker
-  setup_conda: false
+  ci_image: debian13-base
+  setup_conda: true
 
 linux-aarch64:
   runner: platform-builder-ubuntu-2404-arm64-000

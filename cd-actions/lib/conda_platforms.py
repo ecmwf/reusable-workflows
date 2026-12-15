@@ -90,7 +90,11 @@ def conda_platform_matrix_entries(
                 "conda_platform": metadata.get("conda_platform", platform),
                 "runner": metadata["runner"],
                 "setup_conda": metadata.get("setup_conda", True),
-                "container": "",
+                "container": (
+                    f"eccr.ecmwf.int/public-ci-images/{metadata['ci_image']}"
+                    if metadata.get("ci_image")
+                    else ""
+                ),
             }
         )
 
