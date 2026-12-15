@@ -217,7 +217,7 @@ class TestGenerateMatrixBasic:
         assert item["nexus_token_secret_prod"] == "NEXUS_REPO_UPLOAD_TOKEN"
         assert item["nexus_token_secret_test"] == "NEXUS_TEST_REPO_UPLOAD_TOKEN"
         assert item["nexus_repository"] == "private-debian-bookworm-stable"
-        assert item["runner"] == ["self-hosted", "platform-builder-docker-xl"]
+        assert item["runner"] == ["self-hosted", "platform-builder-docker"]
 
 
 class TestGenerateMatrixSystemPackage:

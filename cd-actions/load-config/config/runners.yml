@@ -7,4 +7,4 @@ hpc:
   - hpc
 system-package:
   - self-hosted
-  - platform-builder-docker-xl
+  - platform-builder-docker
