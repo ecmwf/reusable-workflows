@@ -75,8 +75,8 @@ runs:
         INPUT_TEST_NEXUS: 'true'
         INPUT_NEXUS_TOKEN: ${{ inputs.nexus_token }}
         INPUT_NEXUS_TEST_TOKEN: ${{ inputs.nexus_test_token }}
-        GITHUB_ACTION_PATH: ${{ github.action_path }}
-      run: python3 "${{ github.action_path }}/scripts/parse_config.py"
+      # GITHUB_ACTION_PATH is the path inside the job container, unlike github.action_path
+      run: python3 "$GITHUB_ACTION_PATH/scripts/parse_config.py"
 
     - name: Validate configuration files
       id: validate
@@ -132,7 +132,7 @@ runs:
       if: ${{ inputs.nightly == 'true' }}
       shell: bash -el {0}
       run: |
-        version=$(python3 "${{ github.action_path }}/../lib/nightly_version.py" --style conda)
+        version=$(python3 "$GITHUB_ACTION_PATH/../lib/nightly_version.py" --style conda)
         echo "Nightly version: $version"
         echo "NIGHTLY_VERSION=$version" >> "$GITHUB_ENV"
 
@@ -236,7 +236,7 @@ runs:
         echo ""
 
         # Run the lock acquisition script
-        python3 "${{ github.action_path }}/scripts/acquire_lock.py" \
+        python3 "$GITHUB_ACTION_PATH/scripts/acquire_lock.py" \
             --nexus-url "$nexus_url" \
             --nexus-token "$nexus_token" \
             --artifact-name "$artifact_name" \
