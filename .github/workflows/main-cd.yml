@@ -44,6 +44,7 @@ jobs:
     outputs:
       config: ${{ steps.load-config.outputs.config }}
       build_matrix: ${{ steps.load-config.outputs.build_matrix }}
+      hpc_atos_matrix: ${{ steps.load-config.outputs.hpc_atos_matrix }}
       hpc_sync_tag_matrix: ${{ steps.load-config.outputs.hpc_sync_tag_matrix }}
       install_test_matrix: ${{ steps.load-config.outputs.install_test_matrix }}
       release_enabled: ${{ steps.load-config.outputs.release_enabled }}
@@ -220,6 +221,79 @@ jobs:
           nexus_base: ${{ (needs.detect-release-type.outputs.is_prerelease == 'false' && matrix.nexus_token_secret_prod != '' && secrets[matrix.nexus_token_secret_prod] != '') && (vars.NEXUS_REPO_URL || 'nexus.ecmwf.int') || (vars.NEXUS_TEST_REPO_URL || 'nexus-test.ecmwf.int') }}
           nexus_repository: ${{ matrix.nexus_repository }}
 
+  # Builds on Atos through ci-infrastructure, and keeps the installation as a tarball, an artifact of the
+  # run; nothing is installed on the cluster.
+  build-hpc-atos:
+    name: ${{ matrix.name }}
+    if: ${{ fromJson(needs.load-config.outputs.hpc_atos_matrix).include[0] != null }}
+    needs: [detect-release-type, load-config]
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ${{ matrix.container }}
+      credentials:
+        username: ${{ secrets.ECCR_PULL_ATOS_CITESTER_NAME }}
+        password: ${{ secrets.ECCR_PULL_ATOS_CITESTER_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.load-config.outputs.hpc_atos_matrix) }}
+    env:
+      # Unique per attempt: it names the SLURM job and the directories of the build on the cluster.
+      HPC_BUILD_NAME: cd-${{ github.event.repository.name }}-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build on HPC
+        uses: ecmwf/ci-infrastructure/actions/build-on-hpc@main
+        with:
+          site: ${{ matrix.site }}
+          job-script: ${{ matrix.job_script }}
+          matrix-leg: ${{ matrix.leg }}
+          artifact-name: ${{ env.HPC_BUILD_NAME }}
+          work-dir: ${{ vars.HPC_CI_WORK_DIR }}
+          remote-work-dir: ${{ vars.HPC_CI_REMOTE_WORK_DIR }}
+          # Builds and tests only: the installation stays on the cluster, for the next step.
+          publish: 'false'
+
+      - name: Fetch the installation
+        id: fetch
+        uses: ecmwf/ci-infrastructure/actions/fetch-hpc-tree@main
+        with:
+          site: ${{ matrix.site }}
+          remote-dir: ${{ vars.HPC_CI_REMOTE_WORK_DIR }}/install/${{ env.HPC_BUILD_NAME }}
+          local-dir: ${{ runner.temp }}/hpc-install
+
+      - name: Package the installation
+        id: package
+        shell: bash
+        env:
+          INSTALL_DIR: ${{ steps.fetch.outputs.local-dir }}
+          NAME: ${{ matrix.name }}
+          REF_NAME: ${{ needs.detect-release-type.outputs.ref_name }}
+        run: |
+          set -euo pipefail
+          tarball="$RUNNER_TEMP/${GITHUB_REPOSITORY##*/}-${REF_NAME//\//-}-$NAME.tar.gz"
+          tar -czf "$tarball" -C "$INSTALL_DIR" .
+          tar -tzvf "$tarball"
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      # Not named <run id>-<name>: the release attaches those artifacts, and this package runs only on Atos.
+      - name: Upload the package
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: hpc-${{ matrix.name }}
+          path: ${{ steps.package.outputs.tarball }}
+          compression-level: 0
+
+      - name: Remove the installation from the cluster
+        if: ${{ always() }}
+        uses: ecmwf/ci-infrastructure/actions/remove-hpc-tree@main
+        with:
+          site: ${{ matrix.site }}
+          remote-dir: ${{ vars.HPC_CI_REMOTE_WORK_DIR }}/install/${{ env.HPC_BUILD_NAME }}
+
   hpc-sync-tag:
     name: ${{ matrix.name || 'Sync and tag HPC module' }}
     if: ${{ fromJson(needs.load-config.outputs.hpc_sync_tag_matrix).include[0] != null }}
@@ -302,8 +376,8 @@ jobs:
 
   release:
     name: Create Release
-    if: ${{ always() && needs.load-config.outputs.release_enabled == 'true' && needs.detect-release-type.outputs.is_dry_run == 'false' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.hpc-sync-tag.result == 'success' || needs.hpc-sync-tag.result == 'skipped') && (needs.install-test.result == 'success' || needs.install-test.result == 'skipped') }}
-    needs: [detect-release-type, load-config, build, hpc-sync-tag, install-test]
+    if: ${{ always() && needs.load-config.outputs.release_enabled == 'true' && needs.detect-release-type.outputs.is_dry_run == 'false' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.build-hpc-atos.result == 'success' || needs.build-hpc-atos.result == 'skipped') && (needs.hpc-sync-tag.result == 'success' || needs.hpc-sync-tag.result == 'skipped') && (needs.install-test.result == 'success' || needs.install-test.result == 'skipped') }}
+    needs: [detect-release-type, load-config, build, build-hpc-atos, hpc-sync-tag, install-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
