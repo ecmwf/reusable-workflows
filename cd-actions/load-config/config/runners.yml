@@ -5,3 +5,6 @@ hpc:
   - self-hosted
   - linux
   - hpc
+# The HPC runners of ci-infrastructure, which run the hpc-atos builds.
+hpc-atos:
+  - hpc

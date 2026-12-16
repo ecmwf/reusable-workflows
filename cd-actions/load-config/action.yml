@@ -14,6 +14,9 @@ outputs:
   build_matrix:
     description: 'JSON build matrix for strategy.matrix'
     value: ${{ steps.generate-matrix.outputs.matrix }}
+  hpc_atos_matrix:
+    description: 'JSON matrix of the hpc-atos builds, which run in a job of their own'
+    value: ${{ steps.generate-matrix.outputs.hpc_atos_matrix }}
   hpc_sync_tag_matrix:
     description: 'JSON matrix of deduplicated HPC module sync/tag targets'
     value: ${{ steps.generate-matrix.outputs.hpc_sync_tag_matrix }}

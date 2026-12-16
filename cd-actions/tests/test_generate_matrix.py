@@ -19,6 +19,7 @@ sys.path.insert(0, str(LIB_DIR))
 from generate_matrix import generate_matrix
 from generate_matrix import generate_hpc_sync_tag_matrix
 from generate_matrix import generate_install_test_matrix
+from generate_matrix import split_hpc_atos_matrix
 
 os.environ.setdefault("GITHUB_ACTION_PATH", str(Path(__file__).parent.parent / "load-config"))
 
@@ -544,3 +545,53 @@ class TestPrepareCommand:
 
         assert _find_item(matrix, "deb")["prepare_command"] == command
         assert _find_item(matrix, "rpm")["prepare_command"] == ""
+
+
+class TestHpcAtos:
+    LEG = {"modules": ["load gcc/old"], "tests": True, "ctest-args": "-L nightly"}
+
+    def _build(self, **config):
+        return {"name": "pkg-hpc", "type": "hpc-atos", "config": config}
+
+    def test_fields(self):
+        matrix = generate_matrix(
+            {"builds": [self._build(site="ac-batch", job_script="./.cd/hpc/build.sh.j2", leg=self.LEG)]}
+        )
+        item = _find_item(matrix, "pkg-hpc")
+
+        assert item["runner"] == ["hpc"]
+        assert item["container"] == (
+            "eccr.ecmwf.int/private-ci-images-atos-citester/ubuntu24.04-hpc-runner:latest"
+        )
+        assert item["site"] == "ac-batch"
+        assert item["job_script"] == "./.cd/hpc/build.sh.j2"
+        assert json.loads(item["leg"]) == self.LEG
+
+    def test_defaults(self):
+        item = generate_matrix({"builds": [self._build(job_script="job.sh.j2")]})["include"][0]
+
+        assert item["site"] == "hpc-batch"
+        assert item["leg"] == "{}"
+
+    def test_job_script_is_required(self):
+        with pytest.raises(SystemExit):
+            generate_matrix({"builds": [self._build(leg=self.LEG)]})
+
+    def test_leg_must_be_a_mapping(self):
+        with pytest.raises(SystemExit):
+            generate_matrix({"builds": [self._build(job_script="job.sh.j2", leg=["x"])]})
+
+    def test_split_from_the_other_builds(self):
+        matrix = generate_matrix(
+            {
+                "builds": [
+                    self._build(job_script="job.sh.j2"),
+                    {"name": "tarball", "type": "tarball", "config": {}},
+                ]
+            }
+        )
+        build, hpc_atos = split_hpc_atos_matrix(matrix)
+
+        assert [item["name"] for item in build["include"]] == ["tarball"]
+        assert [item["name"] for item in hpc_atos["include"]] == ["pkg-hpc"]
+        assert generate_hpc_sync_tag_matrix(build) == {"include": []}

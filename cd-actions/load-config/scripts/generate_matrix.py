@@ -235,6 +235,33 @@ HPC_FIELDS = [
     Field("output_dir", fallback=""),
 ]
 
+def _hpc_atos_leg(value: Any, name: str) -> str:
+    """Render the matrix leg of the job script as JSON."""
+    if not isinstance(value, dict):
+        print(f"::error::{name} must be a mapping, the matrix leg read by the job script")
+        raise SystemExit(1)
+    return json.dumps(value)
+
+
+def _required(value: Any, name: str) -> str:
+    if not value:
+        print(f"::error::{name} is required")
+        raise SystemExit(1)
+    return str(value)
+
+
+# The job runs in the image of the ci-infrastructure HPC runners, which submits through troika as their user.
+HPC_ATOS_CONTAINER = (
+    "eccr.ecmwf.int/private-ci-images-atos-citester/ubuntu24.04-hpc-runner:latest"
+)
+
+HPC_ATOS_FIELDS = [
+    Field("site", default_key="site", fallback="hpc-batch"),
+    Field("job_script", transform=_required),
+    Field("leg", fallback={}, transform=_hpc_atos_leg),
+    Field("container", default_key="container", fallback=HPC_ATOS_CONTAINER),
+]
+
 TARBALL_FIELDS = [
     Field("ci_image", fallback=""),
     Field("ecbuild_version", fallback=""),
@@ -321,6 +348,7 @@ TYPE_FIELDS: dict[str, list[Field]] = {
     "conda": CONDA_FIELDS,
     "python-pypi": PYTHON_PYPI_FIELDS,
     "hpc": HPC_FIELDS,
+    "hpc-atos": HPC_ATOS_FIELDS,
     "tarball": TARBALL_FIELDS,
     "system-package": SYSTEM_PACKAGE_FIELDS,
 }
@@ -499,6 +527,15 @@ def generate_hpc_sync_tag_matrix(build_matrix: dict[str, Any]) -> dict[str, Any]
     return {"include": list(entries.values())}
 
 
+def split_hpc_atos_matrix(matrix: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Separate the hpc-atos builds, which run in a job of their own, from the other builds."""
+    build: list[dict[str, Any]] = []
+    hpc_atos: list[dict[str, Any]] = []
+    for item in matrix["include"]:
+        (hpc_atos if item.get("type") == "hpc-atos" else build).append(item)
+    return {"include": build}, {"include": hpc_atos}
+
+
 def install_test_image(os_id: str) -> str:
     """Return the clean image of the target system of a system package, from its os."""
     # OS names that differ from their Docker Hub image name.
@@ -531,11 +568,12 @@ def generate_install_test_matrix(build_matrix: dict[str, Any]) -> dict[str, Any]
 def main() -> None:
     config_yaml = os.environ["STEP_LOAD_CONFIG"]
     config = yaml.safe_load(config_yaml)
-    matrix = generate_matrix(config)
+    matrix, hpc_atos_matrix = split_hpc_atos_matrix(generate_matrix(config))
     sync_tag_matrix = generate_hpc_sync_tag_matrix(matrix)
     install_test_matrix = generate_install_test_matrix(matrix)
     with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         f.write(f"matrix={json.dumps(matrix)}\n")
+        f.write(f"hpc_atos_matrix={json.dumps(hpc_atos_matrix)}\n")
         f.write(f"hpc_sync_tag_matrix={json.dumps(sync_tag_matrix)}\n")
         f.write(f"install_test_matrix={json.dumps(install_test_matrix)}\n")
 
