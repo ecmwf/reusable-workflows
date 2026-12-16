@@ -28,7 +28,7 @@ inputs:
   site:
     description: 'HPC site name'
     required: false
-    default: 'aa-batch'
+    default: 'ac-batch'
   module_name:
     description: 'Module name for sync (if different from repo name)'
     required: false

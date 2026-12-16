@@ -310,10 +310,10 @@ class TestHpcSyncTagMatrix:
 
         assert len(matrix["include"]) == 1
         entry = matrix["include"][0]
-        assert entry["name"] == "sync-tag-test-repo-aa-batch"
+        assert entry["name"] == "sync-tag-test-repo-ac-batch"
         assert entry["runner"] == ["self-hosted", "linux", "hpc"]
         assert entry["module_name"] == ""
-        assert entry["site"] == "aa-batch"
+        assert entry["site"] == "ac-batch"
         assert entry["module_tag_name"] == ""
         assert entry["sync_module"] == "true"
         assert entry["tag_module"] == "true"
@@ -360,8 +360,8 @@ class TestHpcSyncTagMatrix:
         matrix = self._sync_tag_matrix(config)
 
         assert [(e["module_name"], e["site"]) for e in matrix["include"]] == [
-            ("mod-a", "aa-batch"),
-            ("mod-b", "aa-batch"),
+            ("mod-a", "ac-batch"),
+            ("mod-b", "ac-batch"),
             ("", "ab-batch"),
         ]
 
@@ -421,8 +421,8 @@ class TestHpcSyncTagMatrix:
         matrix = self._sync_tag_matrix(config)
 
         assert [(e["name"], e["module_tag_name"]) for e in matrix["include"]] == [
-            ("sync-tag-test-repo-aa-batch-rc", "rc"),
-            ("sync-tag-test-repo-aa-batch", ""),
+            ("sync-tag-test-repo-ac-batch-rc", "rc"),
+            ("sync-tag-test-repo-ac-batch", ""),
         ]
 
     def test_explicit_new_tag_is_preserved(self):
@@ -431,7 +431,7 @@ class TestHpcSyncTagMatrix:
 
         assert len(matrix["include"]) == 1
         entry = matrix["include"][0]
-        assert entry["name"] == "sync-tag-test-repo-aa-batch-new"
+        assert entry["name"] == "sync-tag-test-repo-ac-batch-new"
         assert entry["module_tag_name"] == "new"
 
     def test_tag_name_is_stripped_before_deduplication(self):
@@ -445,7 +445,7 @@ class TestHpcSyncTagMatrix:
 
         assert len(matrix["include"]) == 1
         entry = matrix["include"][0]
-        assert entry["name"] == "sync-tag-test-repo-aa-batch-new"
+        assert entry["name"] == "sync-tag-test-repo-ac-batch-new"
         assert entry["module_tag_name"] == "new"
 
     def test_explicit_new_tag_does_not_dedupe_with_empty(self):

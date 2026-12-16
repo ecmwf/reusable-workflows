@@ -176,7 +176,7 @@ inputs:
   site:
     description: 'HPC site name'
     required: false
-    default: 'aa-batch'
+    default: 'ac-batch'
   workdir:
     description: 'Work directory on HPC'
     required: false

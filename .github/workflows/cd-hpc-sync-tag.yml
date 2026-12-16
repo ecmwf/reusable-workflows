@@ -36,7 +36,7 @@ on:
         description: 'HPC site name'
         required: false
         type: string
-        default: 'aa-batch'
+        default: 'ac-batch'
       workdir:
         description: 'Work directory on HPC'
         required: false

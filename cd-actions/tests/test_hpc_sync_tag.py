@@ -98,7 +98,7 @@ class TestResolveSyncTagOptions:
         options = _options(site="zz-batch", tag_module=False)
 
         assert options["sync_module"] is True
-        assert options["sync_clusters"] == ["ab", "ac", "ad"]
+        assert options["sync_clusters"] == ["aa", "ab", "ad"]
 
     def test_ref_name_with_slash_fails_when_tagging(self):
         with pytest.raises(SystemExit):

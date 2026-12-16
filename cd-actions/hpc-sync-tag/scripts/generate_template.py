@@ -34,7 +34,7 @@ def resolve_sync_tag_options(
     build_name="",
 ):
     sync_clusters_map = hpc_config["sync_clusters"]
-    sync_clusters = sync_clusters_map.get(site, sync_clusters_map.get("aa-batch", []))
+    sync_clusters = sync_clusters_map.get(site, sync_clusters_map.get("ac-batch", []))
     do_sync = not dry_run and sync_module and site != "ag-batch" and bool(sync_clusters)
 
     tag_clusters = hpc_config.get("tag_clusters", {}).get(site, None)

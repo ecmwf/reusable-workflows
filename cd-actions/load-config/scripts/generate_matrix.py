@@ -212,7 +212,7 @@ HPC_FIELDS = [
         transform=bool_to_str,
     ),
     Field("dry_run_install_prefix", fallback=""),
-    Field("site", default_key="site", fallback="aa-batch"),
+    Field("site", default_key="site", fallback="ac-batch"),
     Field(
         "sync_module", default_key="sync_module", fallback=True, transform=bool_to_str
     ),

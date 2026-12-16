@@ -1,5 +1,5 @@
 hpc:
-  site: aa-batch
+  site: ac-batch
   platform: gnu-14.2.0
   parallel: 64
   ntasks: 1
