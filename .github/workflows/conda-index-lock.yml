@@ -40,6 +40,22 @@ jobs:
     name: Index Conda Repository
     runs-on: [self-hosted, platform-builder]
     steps:
+      # First, and from the event file rather than an `env:`, so that the mask covers every step.
+      - name: Mask the token input
+        shell: bash
+        run: |
+          python3 - << 'EOF'
+          import json
+          import os
+
+          with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+              token = json.load(f)["inputs"]["nexus_token"]
+          for value in (token, token.partition(":")[2]):
+              if value:
+                  value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  print("::add-mask::" + value)
+          EOF
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
