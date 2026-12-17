@@ -1,6 +1,6 @@
-# Workflows & CI
-/.github/ @ecmwf/anemoi_security
-/.ci/ @ecmwf/anemoi_security
+# Workflows, CI and this file
+/.github/ @ecmwf/anemoi_admins @ecmwf/anemoi_security
+/.ci/ @ecmwf/anemoi_admins @ecmwf/anemoi_security
 
 # Project configs
 /pyproject.toml @ecmwf/anemoi_security
