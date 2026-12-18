@@ -47,6 +47,22 @@ group:
     ecmwf/anemoi-utils
     ecmwf/anemoi-plugins
 
+# Init agent instructions once
+- files:
+  - source: sync-files/init/AGENTS.repo.md
+    dest: ./AGENTS.repo.md
+    replace: false
+  repos: |
+    ecmwf/anemoi-core
+    ecmwf/anemoi-datasets
+    ecmwf/anemoi-inference
+    ecmwf/anemoi-registry
+    ecmwf/anemoi-transform
+    ecmwf/anemoi-utils
+    ecmwf/anemoi-plugins
+    ecmwf/anemoi-plugins-ecmwf
+    ecmwf/anemoi
+
 # Anemoi Datasets specific
 - files:
   - source: sync-files/anemoi/
