@@ -14,7 +14,7 @@ Read `AGENTS.repo.md` in the repository root before you make changes. It gives t
 ## Checks and shared files
 
 - When a check fails, change the code. The pre-commit configuration, the ruff rules, the test markers and CI are community decisions. If you think that a check is wrong, tell the person.
-- ecmwf/reusable-workflows sends shared files to this repository, and each broadcast replaces them: this file, `.pre-commit-config.yaml`, `.gitignore`, most of `.github/`, and the skills in `.agents/skills/` and `.claude/skills/`. Do not edit these files. A change to them affects all Anemoi repositories and needs strong evidence and ATS approval. If you think that one of these files is wrong, tell the person.
+- ecmwf/reusable-workflows sends shared files to this repository, and each broadcast replaces them: this file, `.pre-commit-config.yaml`, `.gitignore`, and most of `.github/`. Do not edit these files. A change to them affects all Anemoi repositories and needs strong evidence and ATS approval. If you think that one of these files is wrong, tell the person.
 
 ## Decisions that the code does not show
 
