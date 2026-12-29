@@ -120,7 +120,7 @@ jobs:
           sha: ${{ github.event.pull_request.head.sha || github.sha }}
           dry_run: ${{ needs.detect-release-type.outputs.is_dry_run }}
           github_user: ${{ secrets.BUILD_PACKAGE_HPC_GITHUB_USER }}
-          github_token: ${{ secrets.GH_REPO_READ_TOKEN }}
+          github_token: ${{ github.token }}
           troika_user: ${{ secrets.HPC_CI_SSH_USER }}
           platform: ${{ matrix.platform }}
           install_prefix: ${{ matrix.install_prefix }}
@@ -215,7 +215,7 @@ jobs:
           cache_suffix: ${{ matrix.cache_suffix }}
           save_cache: ${{ matrix.save_cache }}
           recreate_cache: ${{ matrix.recreate_cache }}
-          gh_pat: ${{ secrets.GH_REPO_READ_TOKEN }}
+          gh_pat: ${{ github.token }}
           nexus_token: ${{ (needs.detect-release-type.outputs.is_prerelease == 'false' && matrix.nexus_token_secret_prod != '') && secrets[matrix.nexus_token_secret_prod] || secrets[matrix.nexus_token_secret_test] }}
           nexus_base: ${{ (needs.detect-release-type.outputs.is_prerelease == 'false' && matrix.nexus_token_secret_prod != '' && secrets[matrix.nexus_token_secret_prod] != '') && (vars.NEXUS_REPO_URL || 'nexus.ecmwf.int') || (vars.NEXUS_TEST_REPO_URL || 'nexus-test.ecmwf.int') }}
           nexus_repository: ${{ matrix.nexus_repository }}
