@@ -54,6 +54,7 @@ jobs:
 
       # 2. Deploy HTML
       - name: Publish to ecmwf-sites
+        id: upload
         uses: ecmwf/reusable-workflows/ecmwf-sites-upload@main
         with:
           token: ${{ secrets.sites-token }}
@@ -62,18 +63,34 @@ jobs:
           space: ${{ inputs.space }}
           name: ${{ inputs.name }}
 
-      # 3. Create softlink if desierd
+      # 3. Create softlink if desired
+      # Callers often write `softlink: ${{ <condition> && 'stable' }}`. That gives the
+      # text "false" when no link is wanted.
       - name: Create softlinks
-        if: ${{ inputs.softlink }}
+        if: ${{ inputs.softlink && inputs.softlink != 'false' }}
+        env:
+          TOKEN: ${{ secrets.sites-token }}
+          API: https://sites.ecmwf.int/${{ inputs.space }}/${{ inputs.name }}/s/api/v2/symlinks
+          # Without a path there must be no slash before the link: the server redirects
+          # `symlinks//<softlink>`, and no link is made.
+          LINK: ${{ inputs.path && format('{0}/{1}', inputs.path, inputs.softlink) || inputs.softlink }}
+          TARGET: ${{ inputs.path }}/${{ inputs.id }}
         run: |
-          curl -X 'PUT' \
-            -H "Authorization: Bearer ${{ secrets.sites-token }}" \
+          # Only 2xx is a success. `curl --fail` would accept a redirect.
+          status=$(curl -sS -X PUT -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer ${TOKEN}" \
             -H "Accept: application/json" \
-            https://sites.ecmwf.int/${{ inputs.space }}/${{ inputs.name }}/s/api/v2/symlinks/${{ inputs.path }}/${{ inputs.softlink }}?force=true \
-          -d '{"target": "${{ inputs.path }}/${{ inputs.id }}"}'
+            -H "Content-Type: application/json" \
+            -d "{\"target\": \"${TARGET}\"}" \
+            "${API}/${LINK}?force=true")
+          case "$status" in
+            2??) echo "${LINK} -> ${TARGET} (HTTP ${status})" ;;
+            *) echo "::error::Creating the link ${LINK} failed with HTTP ${status}"; exit 1 ;;
+          esac
 
-      # 4. Update version selector json
+      # 4. Update version selector json, also when the softlink failed
       - name: Update version selectors for tags
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
         uses: ecmwf/reusable-workflows/generate-version-selector@main
         with:
           path: ${{ inputs.path }}
